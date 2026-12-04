@@ -5,7 +5,8 @@
 //! this renderer over stdin. This window is an ordinary toplevel, though, so a
 //! compositor may give it focus instead, and then no key reaches kime: the
 //! window handles the same keys itself. A key goes to one or the other, never
-//! to both.
+//! to both. kime-wayland draws the list itself as an input method popup where
+//! it can, and this window is the fallback.
 //!
 //! See `kime_engine_candidate::client` for the wire format.
 
