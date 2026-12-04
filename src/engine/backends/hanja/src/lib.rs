@@ -147,6 +147,10 @@ fn action_for(key: Key) -> Action {
 pub struct HanjaMode {
     state: Option<CandidateState>,
     client: Option<Client>,
+    /// The last session ended by committing a hanja, so the syllable it
+    /// replaced is used up. Otherwise (cancel, or a key the list does not
+    /// handle) composition resumes with that syllable.
+    committed: bool,
 }
 
 impl Default for HanjaMode {
@@ -160,7 +164,13 @@ impl HanjaMode {
         Self {
             state: None,
             client: None,
+            committed: false,
         }
+    }
+
+    /// Whether the session that just ended committed a hanja. Clears the flag.
+    pub fn take_committed(&mut self) -> bool {
+        std::mem::take(&mut self.committed)
     }
 
     pub fn set_key(&mut self, key: &str) -> bool {
@@ -171,6 +181,8 @@ impl HanjaMode {
         let Some(state) = CandidateState::new(entries) else {
             return false;
         };
+
+        self.committed = false;
 
         match Client::new(entries) {
             Ok(client) => {
@@ -200,6 +212,7 @@ impl HanjaMode {
     fn commit_selected(&mut self, commit_buf: &mut String) {
         if let Some(state) = self.state.take() {
             commit_buf.push_str(state.selected());
+            self.committed = true;
         }
 
         if let Some(client) = self.client.take() {
@@ -244,6 +257,7 @@ impl InputEngineMode for HanjaMode {
                 Some(index) => {
                     if let Some(hanja) = state.key_at(index) {
                         commit_buf.push_str(hanja);
+                        self.committed = true;
                     }
                     self.state = None;
                     if let Some(client) = self.client.take() {
@@ -320,6 +334,7 @@ impl InputEngineMode for HanjaMode {
                 Ok(Some(index)) => match state.and_then(|state| state.key_at(index)) {
                     Some(hanja) => {
                         commit_buf.push_str(hanja);
+                        self.committed = true;
                         ExitHandled(())
                     }
                     None => {
