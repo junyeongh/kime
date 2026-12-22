@@ -181,7 +181,9 @@ Preedit window font name and size for XIM
 
 ## candidate_font
 
-Font name for the hanja candidate list shown by [Hanja mode](#hanja)
+Font name for the hanja candidate list used by [Hanja mode](#hanja),
+both the list kime-wayland draws itself and the `kime-candidate-window`
+popup
 
 | default |`Noto Sans CJK KR`|
 |---------|------------------|
@@ -414,8 +416,15 @@ Hanja mode converts the hangul text you are composing into hanja, so it
 only works in the `Hangul` category while a preedit exists (e.g. type 한
 then press `F9`). It opens a list of the candidates with their meanings.
 
-The list is shown in a separate `kime-candidate-window` window.
-That binary must be installed in `PATH`; without it the hanja hotkey does nothing and kime logs an error.
+* On Wayland compositors that support `input-method-unstable-v2` (e.g.
+  Hyprland, Sway 1.10+), kime-wayland draws the list itself as an input
+  method popup next to the text cursor. The popup never takes keyboard
+  focus, so the application keeps its preedit while you choose.
+* Everywhere else (XIM, the GTK/Qt immodules, `input_method_v1`), and on
+  Wayland if `candidate_font` cannot be loaded, the list is shown in a
+  separate `kime-candidate-window` window. That binary must be installed
+  in `PATH`; without it the hanja hotkey does nothing and kime logs an
+  error.
 
 While the list is open, kime handles the keys itself:
 
@@ -434,8 +443,12 @@ composer, so typing 가, the hanja key, `Esc` and then ㄱ gives 각. Only a
 pick commits a hanja; switching category while the list is open commits
 the hangul syllable.
 
-The preedit is empty while the window is open, because an application that loses focus to the window would commit it.
+In the Wayland popup the highlighted candidate is shown in the preedit.
+With `kime-candidate-window` the preedit is empty while the window is open, because an application that loses focus to the window would commit it.
 
 If `kime-candidate-window` takes keyboard focus, it handles the keys above itself, except that `Q` also closes it and any other key does nothing.
 
-With the mouse, click a candidate to commit it.
+With the mouse, click a candidate to commit it. In the Wayland popup the
+row under the pointer is shaded, a click commits on release over the row
+it was pressed on (dragging off cancels), and the scroll wheel pages the
+list.
