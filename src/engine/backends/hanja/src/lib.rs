@@ -294,11 +294,9 @@ impl InputEngineMode for HanjaMode {
         }
     }
 
-    fn preedit_str(&self, buf: &mut String) {
-        if let Some(state) = self.state.as_ref() {
-            buf.push_str(state.selected());
-        }
-    }
+    /// Empty: `kime-candidate-window` may take focus, and a client losing focus
+    /// commits whatever preedit it displays.
+    fn preedit_str(&self, _: &mut String) {}
 
     /// The `Commit` hotkey (Enter/Tab by default) lands here. Previously a no-op,
     /// which is why Enter did nothing in hanja mode.
