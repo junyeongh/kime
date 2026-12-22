@@ -149,6 +149,11 @@ does
 
 End current preedit state then commit
 
+##### Cancel
+
+Leave the current mode without committing what it holds. Does nothing
+outside a mode
+
 ##### Ignore
 
 Do nothing
@@ -176,8 +181,7 @@ Preedit window font name and size for XIM
 
 ## candidate_font
 
-Font name for the `kime-candidate-window` popup used by
-[Hanja mode](#hanja)
+Font name for the hanja candidate list shown by [Hanja mode](#hanja)
 
 | default |`Noto Sans CJK KR`|
 |---------|------------------|
@@ -360,7 +364,9 @@ Default hotkeys:
 In every mode `Enter` and `Tab` are bound to `Commit` by default, which
 commits the current input. Global hotkeys keep working inside a mode
 unless overridden in `mode_hotkeys`, so for example the default `Esc`
-hotkey (`!Switch Latin`) also leaves a mode.
+hotkey (`!Switch Latin`) also leaves a mode. Hanja mode overrides it:
+`Esc` is bound to `Cancel` there, so it closes the candidate list and
+keeps composing.
 
 ## Math
 
@@ -406,13 +412,30 @@ Emoji mode searches emoji by name.
 
 Hanja mode converts the hangul text you are composing into hanja, so it
 only works in the `Hangul` category while a preedit exists (e.g. type 한
-then press `F9`).
+then press `F9`). It opens a list of the candidates with their meanings.
 
-* It opens the `kime-candidate-window` popup listing the candidates with
-  their meanings. The `kime-candidate-window` binary must be installed
-  in `PATH`.
-* Click a candidate with the mouse to commit it; `Esc` closes the popup
-  without converting.
+The list is shown in a separate `kime-candidate-window` window.
+That binary must be installed in `PATH`; without it the hanja hotkey does nothing and kime logs an error.
 
-The popup's keyboard handling is currently minimal and is being
-reworked.
+While the list is open, kime handles the keys itself:
+
+| Key | Action |
+| --- | --- |
+| `1`-`9`, `0` | Commit the corresponding candidate on the current page |
+| `Up` / `Down`, `K` / `J` | Move the highlight |
+| `Left` / `Right`, `H` / `L`, `PageUp` / `PageDown` | Previous / next page |
+| `Home` / `End` | First / last candidate |
+| `Enter`, `Tab` | Commit the highlighted candidate (`Commit` in `mode_hotkeys`) |
+| `Esc` | Close the list without converting (`Cancel` in `mode_hotkeys`) |
+| Anything else | Close the list and handle the key as usual |
+
+Closing the list without picking gives the syllable back to the hangul
+composer, so typing 가, the hanja key, `Esc` and then ㄱ gives 각. Only a
+pick commits a hanja; switching category while the list is open commits
+the hangul syllable.
+
+The preedit is empty while the window is open, because an application that loses focus to the window would commit it.
+
+If `kime-candidate-window` takes keyboard focus, it handles the keys above itself, except that `Q` also closes it and any other key does nothing.
+
+With the mouse, click a candidate to commit it.
